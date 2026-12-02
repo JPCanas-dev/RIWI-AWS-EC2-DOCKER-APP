@@ -1,0 +1,9 @@
+# Excluye artefactos locales, configuraciones del IDE y archivos sensibles del contexto Docker
+target/
+.git/
+.idea/
+.mvn/wrapper/maven-wrapper.jar
+*.iml
+.env
+postman/
+HELP.md

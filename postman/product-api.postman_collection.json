@@ -1,0 +1,588 @@
+{
+	"info": {
+		"_postman_id": "7f3b6e20-6f29-4a7d-9b34-2b7a1f5e9a01",
+		"name": "Product API - Pruebas (Puerto 8080)",
+		"description": "Coleccion automatizada para probar todos los endpoints de product-api en el puerto 8080 mediante Collection Runner.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{jwtToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "testUserName",
+			"value": "Juan Perez",
+			"type": "string"
+		},
+		{
+			"key": "testEmail",
+			"value": "juan.perez@gmail.com",
+			"type": "string"
+		},
+		{
+			"key": "testPassword",
+			"value": "123456",
+			"type": "string"
+		},
+		{
+			"key": "jwtToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "productId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "01 - Health Check",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('Estado UP reportado', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.status).to.eql('UP');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/health",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"health"
+					]
+				}
+			}
+		},
+		{
+			"name": "02 - Acceso sin Token (401)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 401 Unauthorized', function () {",
+							"    pm.response.to.have.status(401);",
+							"});",
+							"pm.test('Respuesta JSON de JwtAuthenticationEntryPoint', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.status).to.eql(401);",
+							"    pm.expect(json.message).to.include('token JWT');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/productos",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos"
+					]
+				}
+			}
+		},
+		{
+			"name": "03 - Registrar Usuario (201)",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Correo natural unico por corrida para evitar 409 al repetir pruebas",
+							"const sufijo = Math.floor(1000 + Math.random() * 9000);",
+							"pm.collectionVariables.set('testEmail', 'juan.perez' + sufijo + '@gmail.com');"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 201 Created', function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"pm.test('Usuario creado con el correo esperado', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.id).to.be.a('number');",
+							"    pm.expect(json.email).to.eql(pm.collectionVariables.get('testEmail'));",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"nombre\": \"{{testUserName}}\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"register"
+					]
+				}
+			}
+		},
+		{
+			"name": "04 - Registrar Usuario Duplicado (409)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 409 Conflict por correo duplicado', function () {",
+							"    pm.response.to.have.status(409);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"nombre\": \"{{testUserName}}\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"register"
+					]
+				}
+			}
+		},
+		{
+			"name": "05 - Login Credenciales Invalidas (401)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 401 Unauthorized', function () {",
+							"    pm.response.to.have.status(401);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"000000\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"login"
+					]
+				}
+			}
+		},
+		{
+			"name": "06 - Login Exitoso (200) y Guardar JWT",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('Retorna token Bearer y lo guarda automaticamente', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+							"    pm.expect(json.type).to.eql('Bearer');",
+							"    pm.collectionVariables.set('jwtToken', json.token);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"auth",
+						"login"
+					]
+				}
+			}
+		},
+		{
+			"name": "07 - Crear Producto (201) y Guardar ID",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 201 Created', function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"pm.test('Producto creado y productId guardado automaticamente', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.id).to.be.a('number');",
+							"    pm.expect(json.nombre).to.eql('Mouse Inalambrico');",
+							"    pm.collectionVariables.set('productId', String(json.id));",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"nombre\": \"Mouse Inalambrico\",\n  \"descripcion\": \"Mouse optico USB color negro\",\n  \"precio\": 45.50,\n  \"stock\": 20\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/productos",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos"
+					]
+				}
+			}
+		},
+		{
+			"name": "08 - Crear Producto Invalido (400)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 400 Bad Request por validacion', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"pm.test('Contiene mapa de errores por campo', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.errors).to.be.an('object');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"nombre\": \"\",\n  \"descripcion\": \"Producto sin nombre\",\n  \"precio\": -5,\n  \"stock\": -1\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/productos",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos"
+					]
+				}
+			}
+		},
+		{
+			"name": "09 - Listar Productos (200)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('Retorna lista con el producto creado', function () {",
+							"    const list = pm.response.json();",
+							"    const targetId = Number(pm.collectionVariables.get('productId'));",
+							"    pm.expect(list).to.be.an('array');",
+							"    pm.expect(list.some(p => p.id === targetId)).to.be.true;",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/productos",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos"
+					]
+				}
+			}
+		},
+		{
+			"name": "10 - Obtener Producto por ID (200)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('El id coincide con el producto creado', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('productId')));",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/productos/{{productId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos",
+						"{{productId}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "11 - Actualizar Producto (200)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('Campos actualizados correctamente', function () {",
+							"    const json = pm.response.json();",
+							"    pm.expect(json.nombre).to.eql('Mouse Inalambrico Logitech');",
+							"    pm.expect(json.precio).to.eql(60);",
+							"    pm.expect(json.stock).to.eql(12);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"nombre\": \"Mouse Inalambrico Logitech\",\n  \"descripcion\": \"Mouse optico USB recargable\",\n  \"precio\": 60.00,\n  \"stock\": 12\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/productos/{{productId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos",
+						"{{productId}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "12 - Eliminar Producto (204)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 204 No Content', function () {",
+							"    pm.response.to.have.status(204);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/productos/{{productId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos",
+						"{{productId}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "13 - Verificar Producto Eliminado (404)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status es 404 Not Found despues de eliminar', function () {",
+							"    pm.response.to.have.status(404);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/productos/{{productId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"productos",
+						"{{productId}}"
+					]
+				}
+			}
+		}
+	]
+}
