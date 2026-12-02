@@ -1,4 +1,4 @@
-# Product API (`product-api`)
+# Product API
 
 API REST sencilla para gestionar productos con autenticación JWT, lista para ejecutarse con Docker usando **PostgreSQL** o **H2** (en memoria), según prefieras en el archivo `.env`.
 
