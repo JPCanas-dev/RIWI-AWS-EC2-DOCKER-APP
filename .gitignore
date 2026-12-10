@@ -7,6 +7,13 @@ target/
 ### Environment ###
 .env
 
+# AWS EC2 genero un .env.save que no se sugiere subir al github
+# Puedo indicarlo con .env.save o .env.* para caso general
+.env.*
+
+# Pero permite esta plantilla en variables de entorno
+!.env.example
+
 ### STS ###
 .apt_generated
 .classpath

@@ -1,66 +1,44 @@
-# Orquestacion de product-api (puerto 8080) y PostgreSQL opcional segun DB_PROFILE (.env)
+# Orquestacion de product-api con PostgreSQL en AWS RDS
 services:
-  # Base de datos PostgreSQL: solo se levanta cuando DB_PROFILE=postgres (COMPOSE_PROFILES=postgres)
-  postgres:
-    image: postgres:16-alpine
-    container_name: product-api-db
-    profiles: ["postgres"]
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DB_NAME:-product_api_db}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres123}
-    ports:
-      - "${DB_PORT:-5432}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    # Espera a que PostgreSQL acepte conexiones antes de iniciar la API
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-product_api_db}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    networks:
-      - product-network
-
-  # Aplicacion Spring Boot expuesta en el puerto 8080 (usa postgres o h2 segun SPRING_PROFILES_ACTIVE)
   product-api:
     build:
       context: .
       dockerfile: Dockerfile
+
     container_name: product-api-app
     restart: unless-stopped
-    # required: false permite iniciar solo product-api cuando DB_PROFILE=h2 y postgres esta deshabilitado
-    depends_on:
-      postgres:
-        condition: service_healthy
-        required: false
+
     environment:
-      # Selecciona el perfil Spring Boot activo: postgres | h2
+      # Perfil activo
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-postgres}
-      # Variables usadas cuando SPRING_PROFILES_ACTIVE=postgres (host 'postgres' dentro de Docker)
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-product_api_db}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres123}
-      # Variables usadas cuando SPRING_PROFILES_ACTIVE=h2
-      H2_URL: ${H2_URL:-jdbc:h2:mem:product_api_db;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
-      H2_USER: ${H2_USER:-sa}
-      H2_PASSWORD: ${H2_PASSWORD:-}
-      # Clave JWT minima de 32 bytes para algoritmo HS256
-      JWT_SECRET: ${JWT_SECRET:-clave_jwt_local_segura_de_al_menos_32_caracteres}
+
+      # Conexion a PostgreSQL
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      # Conexion a RDS con SSL
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+
+      # Persistencia de los datos
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+      # Configuracion JWT
+      JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
-      # Puerto interno de la aplicacion Spring Boot
+
+      # Puerto interno
       SERVER_PORT: 8080
+
     ports:
       - "${SERVER_PORT:-8080}:8080"
+
     networks:
       - product-network
-
-volumes:
-  postgres_data:
 
 networks:
   product-network:
